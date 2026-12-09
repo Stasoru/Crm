@@ -1,5 +1,5 @@
-import { NOME_DA_TRAVA, quemPodeLiberar, travasAbertas } from './travas';
-import type { Aviso, ISO, Pessoa, Trava } from './tipos';
+import { NOME_DA_TRAVA, quemPodeLiberar, travasAbertas } from './travas.js';
+import type { Aviso, ISO, Pessoa, Trava } from './tipos.js';
 
 /** "45 min", "3 h 10 min", "2 d 4 h". */
 export function formatarDuracao(ms: number): string {

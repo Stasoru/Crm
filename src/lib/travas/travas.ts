@@ -10,7 +10,7 @@ import {
   type Proprietario,
   type TipoTrava,
   type Trava,
-} from './tipos';
+} from './tipos.js';
 
 export class ErroTrava extends Error {
   constructor(mensagem: string) {

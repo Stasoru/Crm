@@ -1,4 +1,4 @@
-import { ErroTrava, ehProprietario } from './travas';
+import { ErroTrava, ehProprietario } from './travas.js';
 import type {
   Dia,
   ISO,
@@ -6,7 +6,7 @@ import type {
   OrdemDoDia,
   PedidoTravavel,
   Proprietario,
-} from './tipos';
+} from './tipos.js';
 
 /**
  * A Ordem do Dia "de ontem" é a última emitida antes de hoje. Assim a segunda-feira

@@ -15,7 +15,7 @@ import {
   type Etapa,
   type OrdemDoDia,
   type PedidoTravavel,
-} from './index';
+} from './index.js';
 
 const pedido = (id: number, etapaAtual: Etapa, concluido = false): PedidoTravavel => ({
   id,
