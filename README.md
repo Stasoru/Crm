@@ -1,3 +1,42 @@
-# Fluxo CRM
+# CRM de Produção
 
-CRM para vendas por WhatsApp, com funis em Kanban, contatos, tarefas e inbox.
+CRM da produção de brindes personalizados. Cada pedido passa pelas mesmas 8 etapas, cada etapa tem um
+checklist fixo, e o pedido só avança quando todos os itens da etapa estão marcados.
+
+1. Receber o card · 2. Pegar o material · 3. Conferir e contar · 4. Montar o gabarito ·
+5. Tirar parâmetro · 6. Prova piloto · 7. Aprovação · 8. Produção
+
+## Como rodar
+
+Precisa do Node.js 22.13 ou mais novo.
+
+```bash
+npm install
+npm start          # abre em http://localhost:3000
+npm test           # testes (vitest)
+npm run typecheck  # checagem de tipos
+```
+
+Variáveis opcionais: `PORT` (padrão 3000) e `DB_PATH` (arquivo do banco SQLite, padrão `crm.db`).
+
+## Organização
+
+- `src/lib/pedidos/` regra de negócio pura, sem banco nem framework:
+  - `tipos.ts` tipo `Pedido`
+  - `etapas.ts` as 8 etapas e seus checklists, máquinas e tipos de serviço
+  - `fluxo.ts` marcar itens, avançar etapa, validar cadastro, ordem de ataque
+- `src/server/` servidor HTTP (Express 5) e banco (SQLite embutido do Node, `node:sqlite`)
+- `public/` tela (HTML, CSS e JavaScript, sem build)
+- `test/` testes
+
+## API
+
+| Método | Caminho | O que faz |
+| --- | --- | --- |
+| GET | `/api/etapas` | As 8 etapas com os checklists, máquinas e tipos de serviço |
+| GET | `/api/pedidos` | Pedidos na ordem de ataque (prioridade extrema, depois prazo) |
+| POST | `/api/pedidos` | Cadastra um pedido (entra na etapa 1) |
+| GET | `/api/pedidos/:id` | Um pedido com o checklist da etapa atual |
+| PATCH | `/api/pedidos/:id/maquina` | Define a máquina |
+| POST | `/api/pedidos/:id/itens` | Marca ou desmarca um item: `{ "itemId": "pv", "marcado": true }` |
+| POST | `/api/pedidos/:id/avancar` | Avança para a próxima etapa (422 se faltar item) |

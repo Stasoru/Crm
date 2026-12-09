@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f0f0f">
+  <title>Produção · Beco Diagonal</title>
+  <link rel="icon" href="logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="fundo" aria-hidden="true"><span class="brilho b1"></span><span class="brilho b2"></span></div>
+
+  <header class="topo">
+    <a class="marca" href="/" aria-label="Beco Diagonal · Produção">
+      <img src="logo.png" alt="" width="28" height="40">
+      <span class="marca-texto"><b>BECO</b><b class="ouro">DIAGONAL</b><small>PRODUÇÃO</small></span>
+    </a>
+    <label class="busca">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="busca" type="search" placeholder="Buscar pedido ou cliente..." autocomplete="off">
+    </label>
+    <button id="btn-novo" class="btn-ouro" type="button"><span aria-hidden="true">+</span> Novo pedido</button>
+  </header>
+
+  <section class="abertura">
+    <p class="sobretitulo">Ordem de produção</p>
+    <h1>Quadro da <span class="ouro">Produção</span></h1>
+    <div class="contadores" id="contadores"></div>
+  </section>
+
+  <main class="palco">
+    <div id="quadro" class="quadro" aria-live="polite"></div>
+  </main>
+
+  <dialog id="dlg-novo" class="painel">
+    <form id="form-novo" method="dialog">
+      <p class="sobretitulo">Cadastro</p>
+      <h2>Novo pedido</h2>
+      <div class="linha">
+        <label>Número do pedido <input name="numero" required></label>
+        <label>Cliente <input name="cliente" required></label>
+      </div>
+      <div class="linha">
+        <label>Número do PV <input name="pvNumero" required></label>
+        <label>Quantidade <input name="quantidade" type="number" min="1" step="1" required></label>
+        <label>Prazo <input name="prazo" type="date" required></label>
+      </div>
+      <fieldset>
+        <legend>Tipo de serviço</legend>
+        <label class="opcao"><input type="radio" name="tipoServico" value="gravacao" required><span>Gravação</span></label>
+        <label class="opcao"><input type="radio" name="tipoServico" value="adesivagem"><span>Adesivagem</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Logo do cliente</legend>
+        <label class="opcao"><input type="radio" name="logoComVetor" value="sim" required><span>Com vetor</span></label>
+        <label class="opcao"><input type="radio" name="logoComVetor" value="nao"><span>Sem vetor · vetorizar</span></label>
+      </fieldset>
+      <label>Máquina <select name="maquina"><option value="">Operador escolhe depois</option></select></label>
+      <label>O que será feito <textarea name="descricao" rows="2"></textarea></label>
+      <label class="opcao urgente"><input type="checkbox" name="prioridadeExtrema"><span>⚡ Prioridade extrema (pedido-surpresa)</span></label>
+      <p class="erro" id="erro-novo" role="alert"></p>
+      <div class="acoes">
+        <button type="button" class="btn-sec" id="cancelar-novo">Cancelar</button>
+        <button type="submit" class="btn-ouro">Cadastrar pedido</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-pedido" class="painel">
+    <div id="detalhe"></div>
+  </dialog>
+
+  <div id="aviso" class="aviso" role="status" aria-live="assertive"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
