@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CRM de Produção</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Quadro da produção</h1>
+    <button id="btn-novo" type="button">+ Novo pedido</button>
+  </header>
+
+  <main id="quadro" aria-live="polite"></main>
+
+  <dialog id="dlg-novo">
+    <form id="form-novo" method="dialog">
+      <h2>Novo pedido</h2>
+      <label>Número do pedido <input name="numero" required></label>
+      <label>Cliente <input name="cliente" required></label>
+      <div class="linha">
+        <label>Número do PV <input name="pvNumero" required></label>
+        <label>Quantidade <input name="quantidade" type="number" min="1" step="1" required></label>
+      </div>
+      <label>Prazo de entrega <input name="prazo" type="date" required></label>
+      <fieldset>
+        <legend>Tipo de serviço</legend>
+        <label class="inline"><input type="radio" name="tipoServico" value="gravacao" required> Gravação</label>
+        <label class="inline"><input type="radio" name="tipoServico" value="adesivagem"> Adesivagem</label>
+      </fieldset>
+      <fieldset>
+        <legend>Logo do cliente</legend>
+        <label class="inline"><input type="radio" name="logoComVetor" value="sim" required> Com vetor</label>
+        <label class="inline"><input type="radio" name="logoComVetor" value="nao"> Sem vetor (precisa vetorizar)</label>
+      </fieldset>
+      <label>Máquina <select name="maquina"><option value="">Operador escolhe depois</option></select></label>
+      <label>O que será feito <textarea name="descricao" rows="2"></textarea></label>
+      <label class="inline"><input type="checkbox" name="prioridadeExtrema"> Prioridade extrema (pedido-surpresa)</label>
+      <p class="erro" id="erro-novo" role="alert"></p>
+      <div class="acoes">
+        <button type="button" id="cancelar-novo">Cancelar</button>
+        <button type="submit" class="primario">Cadastrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-pedido">
+    <div id="detalhe"></div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
