@@ -1,99 +1,90 @@
 // Versão de demonstração que roda só no navegador (artefato do Claude).
-// Troca o servidor por uma "API" em memória, salva no localStorage deste navegador.
-import { ETAPAS, MAQUINAS, TIPOS_SERVICO } from '../src/lib/pedidos/etapas';
-import {
-  ErroFluxo, avancar, itensDaEtapa, itensPendentes, marcarItem, ordenarPorPrazo,
-  podeAvancar, producaoIniciadaEm, validarNovoPedido,
-} from '../src/lib/pedidos/fluxo';
+// Usa as mesmas regras do servidor (criarServico), com os dados em memória
+// e salvos no localStorage deste navegador.
 import type { NovoPedido, Pedido } from '../src/lib/pedidos/tipos';
-import { montarOrdemDoDia, renderizarOrdemDoDia } from '../src/lib/ordem-do-dia/index.ts';
+import { ErroFluxo, ErroTrava, NaoEncontrado, criarServico, type Loja } from '../src/lib/producao/servico';
+import type { LiberacaoDiaAnterior, OrdemDoDia, Trava } from '../src/lib/travas/index.js';
+import { hojeEmSaoPaulo } from '../src/lib/ordem-do-dia/index.ts';
 import { semearDemonstracao } from '../src/server/demo';
 
-const CHAVE = 'beco-crm-demo-v1';
+const CHAVE = 'beco-crm-demo-v2';
+interface Dados { pedidos: Pedido[]; travas: Trava[]; ordens: OrdemDoDia[]; liberacoes: LiberacaoDiaAnterior[] }
+const vazio = (): Dados => ({ pedidos: [], travas: [], ordens: [], liberacoes: [] });
 
-function carregar(): Pedido[] {
-  try { return JSON.parse(localStorage.getItem(CHAVE) ?? '[]'); } catch { return []; }
+function carregar(): Dados {
+  try { return { ...vazio(), ...JSON.parse(localStorage.getItem(CHAVE) ?? '{}') }; } catch { return vazio(); }
 }
-let pedidos: Pedido[] = carregar();
-const gravar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(pedidos)); } catch { /* sem armazenamento */ } };
+let d = carregar();
+const gravar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(d)); } catch { /* sem armazenamento */ } };
+const copia = <T,>(x: T): T => structuredClone(x);
+const trocar = <T,>(lista: T[], item: T, igual: (a: T) => boolean) => {
+  const i = lista.findIndex(igual);
+  if (i >= 0) lista[i] = copia(item); else lista.push(copia(item));
+  gravar();
+};
 
-const repo = {
-  listar: () => pedidos.map((p) => structuredClone(p)),
-  obter: (id: number) => { const p = pedidos.find((x) => x.id === id); return p ? structuredClone(p) : null; },
-  criar(d: NovoPedido, agora = new Date()): Pedido {
-    if (pedidos.some((p) => p.numero === d.numero)) throw new ErroFluxo(`Já existe um pedido com o número ${d.numero}.`);
+const loja: Loja = {
+  listar: () => copia(d.pedidos),
+  obter: (id) => copia(d.pedidos.find((x) => x.id === id) ?? null),
+  criar(n: NovoPedido, agora = new Date()) {
+    if (d.pedidos.some((p) => p.numero === n.numero)) throw new ErroFluxo(`Já existe um pedido com o número ${n.numero}.`);
     const iso = agora.toISOString();
     const p: Pedido = {
-      id: Math.max(0, ...pedidos.map((x) => x.id)) + 1, numero: d.numero, cliente: d.cliente, pvNumero: d.pvNumero,
-      quantidade: d.quantidade, prazo: d.prazo, tipoServico: d.tipoServico, logoComVetor: d.logoComVetor,
-      maquina: d.maquina ?? null, descricao: d.descricao ?? '', prioridadeExtrema: !!d.prioridadeExtrema,
+      id: Math.max(0, ...d.pedidos.map((x) => x.id)) + 1, numero: n.numero, cliente: n.cliente, pvNumero: n.pvNumero,
+      quantidade: n.quantidade, prazo: n.prazo, tipoServico: n.tipoServico, logoComVetor: n.logoComVetor,
+      maquina: n.maquina ?? null, descricao: n.descricao ?? '', prioridadeExtrema: !!n.prioridadeExtrema,
       etapaAtual: 1, concluido: false, marcas: {}, etapasConcluidas: [], criadoEm: iso, atualizadoEm: iso,
     };
-    pedidos.push(p); gravar(); return structuredClone(p);
+    trocar(d.pedidos, p, (x) => x.id === p.id);
+    return copia(p);
   },
-  salvar(p: Pedido): Pedido { pedidos = pedidos.map((x) => (x.id === p.id ? structuredClone(p) : x)); gravar(); return structuredClone(p); },
+  salvar(p) { trocar(d.pedidos, p, (x) => x.id === p.id); return copia(p); },
+  listarTravas: () => copia(d.travas),
+  salvarTrava: (t) => trocar(d.travas, t, (x) => x.id === t.id),
+  listarOrdens: () => copia(d.ordens),
+  salvarOrdem: (o) => trocar(d.ordens, o, (x) => x.dia === o.dia),
+  listarLiberacoes: () => copia(d.liberacoes),
+  salvarLiberacao: (l) => trocar(d.liberacoes, l, (x) => x.dia === l.dia),
 };
-if (!pedidos.length) semearDemonstracao(repo);
+if (!d.pedidos.length) semearDemonstracao(loja);
+const s = criarServico(loja);
 
-function comChecklist(p: Pedido) {
-  const marcados = new Set(p.marcas[p.etapaAtual] ?? []);
-  return {
-    ...p,
-    checklist: itensDaEtapa(p, p.etapaAtual).map((i) => ({ id: i.id, texto: i.texto, marcado: marcados.has(i.id) })),
-    pendentes: p.concluido ? 0 : itensPendentes(p).length,
-    podeAvancar: podeAvancar(p),
-  };
-}
-
-function rotear(metodo: string, caminho: string, corpo: any): [number, unknown] {
-  if (caminho === '/api/etapas') {
-    return [200, {
-      etapas: ETAPAS.map(({ numero, nome, quemFaz, regra, itens }) => ({
-        numero, nome, quemFaz, regra, itens: itens.map(({ id, texto, aplicaSe }) => ({ id, texto, condicional: !!aplicaSe })),
-      })),
-      maquinas: MAQUINAS, tiposServico: TIPOS_SERVICO,
-    }];
-  }
-  if (caminho === '/api/pedidos' && metodo === 'GET') return [200, ordenarPorPrazo(repo.listar()).map(comChecklist)];
-  if (caminho === '/api/pedidos' && metodo === 'POST') return [201, comChecklist(repo.criar(validarNovoPedido(corpo)))];
-  const m = caminho.match(/^\/api\/pedidos\/(\d+)(?:\/(maquina|itens|avancar))?$/);
-  if (!m) return [404, { erro: 'Não encontrado.' }];
-  const p = repo.obter(Number(m[1]));
-  if (!p) return [404, { erro: 'Pedido não encontrado.' }];
-  if (!m[2]) return [200, comChecklist(p)];
-  if (m[2] === 'maquina') {
-    const maquina = corpo?.maquina || null;
-    if (maquina !== null && !(MAQUINAS as readonly string[]).includes(maquina)) throw new ErroFluxo('Máquina inválida.');
-    return [200, comChecklist(repo.salvar({ ...p, maquina, atualizadoEm: new Date().toISOString() }))];
-  }
-  if (m[2] === 'itens') {
-    const { etapa, itemId, marcado } = corpo ?? {};
-    return [200, comChecklist(repo.salvar(marcarItem(p, etapa === undefined ? p.etapaAtual : Number(etapa), itemId, marcado)))];
-  }
-  return [200, comChecklist(repo.salvar(avancar(p)))];
-}
+type Rota = [string, RegExp, (m: RegExpMatchArray, corpo: any) => unknown, number?];
+const rotas: Rota[] = [
+  ['GET', /^\/api\/etapas$/, () => s.config()],
+  ['GET', /^\/api\/pedidos$/, () => s.listar()],
+  ['POST', /^\/api\/pedidos$/, (_m, c) => s.criar(c), 201],
+  ['GET', /^\/api\/pedidos\/(\d+)$/, (m) => s.obter(+m[1])],
+  ['PATCH', /^\/api\/pedidos\/(\d+)\/maquina$/, (m, c) => s.definirMaquina(+m[1], c?.maquina || null)],
+  ['POST', /^\/api\/pedidos\/(\d+)\/itens$/, (m, c) => s.marcar(+m[1], c?.etapa, c?.itemId, c?.marcado)],
+  ['POST', /^\/api\/pedidos\/(\d+)\/avancar$/, (m) => s.avancar(+m[1])],
+  ['POST', /^\/api\/pedidos\/(\d+)\/travas$/, (m, c) => s.travar(+m[1], c ?? {}), 201],
+  ['POST', /^\/api\/travas\/([^/]+)\/avisos$/, (m, c) => s.avisar(m[1], c?.pessoa)],
+  ['POST', /^\/api\/travas\/([^/]+)\/liberar$/, (m, c) => s.liberar(m[1], c ?? {})],
+  ['GET', /^\/api\/travas$/, () => s.painel()],
+  ['POST', /^\/api\/dia-anterior\/liberar$/, (_m, c) => s.liberarDiaAnterior(c ?? {})],
+];
 
 const fetchOriginal = window.fetch.bind(window);
 window.fetch = async (entrada: RequestInfo | URL, opcoes: RequestInit = {}) => {
   const url = new URL(String(entrada), location.href);
   const caminho = url.pathname.replace(/^.*(\/api\/)/, '$1');
   if (!caminho.startsWith('/api/')) return fetchOriginal(entrada, opcoes);
-  let status: number, dados: unknown;
+  const metodo = (opcoes.method ?? 'GET').toUpperCase();
+  let status = 404, dados: unknown = { erro: 'Não encontrado.' };
   try {
-    [status, dados] = rotear((opcoes.method ?? 'GET').toUpperCase(), caminho, opcoes.body ? JSON.parse(String(opcoes.body)) : undefined);
+    for (const [m, re, fn, ok] of rotas) {
+      const achou = m === metodo && caminho.match(re);
+      if (achou) { dados = fn(achou, opcoes.body ? JSON.parse(String(opcoes.body)) : undefined); status = ok ?? 200; break; }
+    }
   } catch (e) {
-    status = e instanceof ErroFluxo ? 422 : 500;
+    status = e instanceof ErroFluxo || e instanceof ErroTrava ? 422 : e instanceof NaoEncontrado ? 404 : 500;
     dados = { erro: e instanceof Error ? e.message : 'Erro.' };
   }
   return new Response(JSON.stringify(dados), { status, headers: { 'Content-Type': 'application/json' } });
 };
 
-function hojeLocal(): string { return new Date().toLocaleDateString('en-CA'); }
-
 (window as any).CRMDemo = {
-  ordemHTML(gerente: string | null = null) {
-    const ordem = montarOrdemDoDia(repo.listar().map((p) => ({ ...p, producaoIniciadaEm: producaoIniciadaEm(p) })), { data: hojeLocal(), gerenteDoDia: gerente });
-    return renderizarOrdemDoDia(ordem);
-  },
-  reiniciar() { pedidos = []; gravar(); semearDemonstracao(repo); },
+  ordemHTML: (gerente: string | null = null) => s.ordemDoDia(hojeEmSaoPaulo(), gerente),
+  reiniciar() { d = vazio(); gravar(); semearDemonstracao(loja); },
 };

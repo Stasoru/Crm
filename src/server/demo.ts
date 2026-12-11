@@ -1,5 +1,8 @@
 import { avancar, itensDaEtapa, marcarItem } from '../lib/pedidos/fluxo';
 import type { NovoPedido, Pedido } from '../lib/pedidos/tipos';
+import type { Loja } from '../lib/producao/servico';
+import { abrirTrava } from '../lib/travas/index.js';
+import { hojeEmSaoPaulo } from '../lib/ordem-do-dia/index.ts';
 
 /** Data "YYYY-MM-DD" daqui a `dias` dias (negativo = passado). */
 function dia(dias: number, base = new Date()): string {
@@ -26,14 +29,8 @@ function andar(p: Pedido, etapas: number, agora: Date): Pedido {
  * Pedidos de exemplo para o link de demonstração. Só roda com o banco vazio.
  * Os prazos são relativos a hoje para sempre ter atrasado, urgente e folgado.
  */
-/** O mínimo de repositório que a demonstração precisa (SQLite no servidor, memória no navegador). */
-export interface RepoDemo {
-  listar(): Pedido[];
-  criar(dados: NovoPedido, agora?: Date): Pedido;
-  salvar(p: Pedido): Pedido;
-}
 
-export function semearDemonstracao(repo: RepoDemo, hoje = new Date()): void {
+export function semearDemonstracao(repo: Loja, hoje = new Date()): void {
   if (repo.listar().length > 0) return;
   const ontem = new Date(hoje.getTime() - 86_400_000);
   const base = { logoComVetor: true, tipoServico: 'gravacao' } as const;
@@ -46,5 +43,22 @@ export function semearDemonstracao(repo: RepoDemo, hoje = new Date()): void {
     [{ ...base, numero: '1045', cliente: 'Clínica Verde', pvNumero: 'PV-879', quantidade: 200, prazo: dia(5, hoje), maquina: 'Galvo', descricao: '200 squeezes' }, (p) => andar(p, 5, hoje)],
     [{ ...base, numero: '1050', cliente: 'Fama Eventos', pvNumero: 'PV-893', quantidade: 50, prazo: dia(4, hoje), descricao: '50 crachás de acrílico' }, (p) => andar(p, 6, hoje)],
   ];
-  for (const [dados, preparar] of novos) repo.salvar(preparar(repo.criar(dados, hoje)));
+  const criados = novos.map(([dados, preparar]) => repo.salvar(preparar(repo.criar(dados, hoje))));
+  const porNumero = (n: string) => criados.find((p) => p.numero === n)!;
+
+  // Travas de exemplo: defeito na conferência e logo difícil para o Lopez vetorizar.
+  const haHoras = (h: number) => new Date(hoje.getTime() - h * 3_600_000).toISOString();
+  const p1041 = porNumero('1041');
+  repo.salvarTrava(abrirTrava({
+    id: 'demo-defeito', pedido: { id: p1041.id, etapaAtual: 3, concluido: false }, tipo: 'defeito_sem_reposicao',
+    descricao: '12 canetas riscadas, estoque sem reposição hoje', agora: haHoras(2.2),
+  }));
+  const p1048 = porNumero('1048');
+  repo.salvarTrava(abrirTrava({
+    id: 'demo-logo', pedido: { id: p1048.id, etapaAtual: 1, concluido: false }, tipo: 'logo_dificil',
+    descricao: 'Logo em foto de baixa resolução, com degradê', agora: haHoras(0.75),
+  }));
+
+  // Ordem do Dia de ontem com um pedido que não terminou: liga a trava do dia anterior.
+  repo.salvarOrdem({ dia: hojeEmSaoPaulo(ontem), pedidoIds: [porNumero('1042').id] });
 }

@@ -270,6 +270,42 @@ legend { padding: 0 6px; font-size: .8rem; font-weight: 700; color: var(--apagad
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* Travas */
+.etq.trava { background: var(--perigo); color: #fff; }
+.pedido.travado { border-color: hsl(0 62% 45% / .8); background: linear-gradient(180deg, hsl(0 62% 45% / .12), transparent 60%), var(--cartao); }
+.painel-travas { position: relative; z-index: 1; max-width: 1240px; margin: 4px auto 18px; padding: 0 20px; display: grid; gap: 10px; }
+.faixa-trava { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding: 14px 18px; border: 1px solid hsl(0 62% 45% / .6); border-left: 4px solid var(--perigo); border-radius: var(--raio); background: hsl(0 62% 45% / .1); }
+.faixa-txt { flex: 1 1 320px; }
+.faixa-txt p { margin: 6px 0 0; font-size: .9rem; }
+.faixa-ok { padding: 10px 16px; border: 1px solid var(--borda); border-left: 4px solid var(--ouro); border-radius: var(--raio); background: var(--cartao); font-size: .88rem; color: var(--apagado); }
+.faixa-ok b { color: var(--texto); }
+.form-linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.form-linha select, .form-linha input, .caixa-trava select, .travar select, .travar input:not([type=checkbox]):not([type=radio]) {
+  height: 42px; padding: 0 12px; background: hsl(0 0% 9%); color: var(--texto); border: 1px solid var(--borda); border-radius: 6px; font: inherit; font-size: 16px; min-width: 0; }
+.form-linha input { flex: 1 1 180px; }
+.form-linha .btn-ouro, .form-linha .btn-sec { padding: 11px 18px; }
+.travas-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+.trava-item { display: grid; gap: 4px; text-align: left; padding: 12px 14px; color: var(--texto); background: var(--cartao); border: 1px solid hsl(0 62% 45% / .45); border-left: 3px solid var(--perigo); border-radius: var(--raio); transition: transform .15s, box-shadow .2s; }
+.trava-item:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -10px hsl(0 62% 45% / .45); }
+.trava-item .l1 { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.trava-item .l1 b { font-family: var(--titulo); }
+.parado { margin-left: auto; color: var(--perigo-claro); font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.trava-item .tipo { font-weight: 700; font-size: .88rem; }
+.trava-item .quem, .caixa-trava .quem { color: var(--apagado); font-size: .8rem; }
+.caixa-trava { margin: 18px 0 0; padding: 14px 16px; border: 1px solid hsl(0 62% 45% / .55); border-left: 4px solid var(--perigo); border-radius: var(--raio); background: hsl(0 62% 45% / .08); display: grid; gap: 8px; }
+.caixa-trava.suave { display: block; font-size: .88rem; border-color: hsl(0 62% 45% / .35); }
+.caixa-trava .l1 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.caixa-trava p { margin: 0; font-size: .9rem; }
+.form-liberar { display: grid; gap: 8px; padding-top: 8px; border-top: 1px dashed hsl(0 62% 45% / .35); }
+.form-liberar .btn-ouro { justify-self: start; }
+fieldset.mini { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+fieldset.mini legend { font-size: .78rem; color: var(--apagado); margin-bottom: 4px; }
+.travar { margin-top: 18px; border: 1px dashed var(--borda); border-radius: var(--raio); padding: 10px 14px; }
+.travar summary { cursor: pointer; font-weight: 700; color: var(--apagado); }
+.travar summary:hover { color: var(--texto); }
+.travar form { display: grid; gap: 10px; margin-top: 10px; }
+.travar label { display: grid; gap: 4px; font-size: .85rem; color: var(--apagado); }
+
 /* Celular e tablet */
 @media (max-width: 760px) {
   .topo { flex-wrap: wrap; padding: 10px 14px; gap: 10px; }

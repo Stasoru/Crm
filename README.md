@@ -65,3 +65,23 @@ Regra de domínio pura (sem framework e sem banco), testada com vitest (`npm tes
 - Toda liberação registra quem, quando e o motivo. Quem pode liberar é avisado ao abrir a trava; novos avisos ficam no histórico.
 - `painelDeTravas` mostra há quanto tempo cada pedido está parado e quem foi avisado.
 - **Trava do dia anterior**: se algum pedido da última Ordem do Dia não terminou a etapa 8, pedidos novos não saem da etapa 1 até terminar ou um proprietário liberar (vale só para o dia).
+
+## Travas
+
+Defeito sem reposição (etapa 3, libera um proprietário), logo difícil (etapa 1, libera o Lopez) e cliente sem
+resposta (etapa 7, libera quem validou a prova piloto, se a peça ficou igual ao mockup). Pedido travado não avança.
+A trava do dia anterior segura pedidos novos na etapa 1 quando sobrou pedido da Ordem do Dia de ontem.
+
+| Método | Caminho | O que faz |
+| --- | --- | --- |
+| GET | `/api/travas` | Painel de travas abertas e situação do dia anterior |
+| POST | `/api/pedidos/:id/travas` | Trava o pedido: `{ tipo, descricao, validouProvaPiloto? }` |
+| POST | `/api/travas/:id/avisos` | Registra que avisou de novo: `{ pessoa }` |
+| POST | `/api/travas/:id/liberar` | Libera: `{ por, motivo, decisaoDefeito?, pecaIgualAoMockup? }` |
+| POST | `/api/dia-anterior/liberar` | Proprietário libera a trava do dia anterior: `{ por, motivo }` |
+
+## Demonstração
+
+- `npm run demo` sobe o app com pedidos e travas de exemplo (banco `demo.db`).
+- `npm run demo:navegador` gera `demo-navegador/dist/demo.js`, a versão que roda só no navegador (sem servidor).
+- Na Vercel, `api/index.ts` sobe o app com os dados de exemplo em `/tmp` (voltam ao exemplo quando a função reinicia).

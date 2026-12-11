@@ -7,7 +7,9 @@
     "dev": "tsx watch src/server/index.ts",
     "test": "vitest run",
     "typecheck": "tsc",
-    "ordem-do-dia:demo": "tsx src/server/demo-ordem-do-dia.ts"
+    "ordem-do-dia:demo": "tsx src/server/demo-ordem-do-dia.ts",
+    "demo": "DEMO=1 DB_PATH=demo.db tsx src/server/index.ts",
+    "demo:navegador": "esbuild demo-navegador/entrada.ts --bundle --format=iife --target=es2020 --outfile=demo-navegador/dist/demo.js"
   },
   "repository": {
     "type": "git",
@@ -24,6 +26,7 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

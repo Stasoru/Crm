@@ -10,6 +10,8 @@ import {
 export interface DepsOrdemDoDia {
   /** Pedidos do app já no formato da Ordem do Dia (com trava e producaoIniciadaEm). */
   listarPedidos: (data: string) => PedidoOrdem[] | Promise<PedidoOrdem[]>;
+  /** Opcional: monta a folha por conta própria (o app usa para registrar a Ordem emitida). */
+  renderizar?: (data: string, gerente: string | null) => string | Promise<string>;
   /** Para testes: "hoje" fixo. */
   hoje?: () => string;
 }
@@ -28,6 +30,10 @@ export function criarRotaOrdemDoDia(deps: DepsOrdemDoDia): Router {
     }
     const data = dataParam || (deps.hoje ?? hojeEmSaoPaulo)();
     const gerente = typeof req.query.gerente === 'string' ? req.query.gerente : null;
+    if (deps.renderizar) {
+      res.type('html').send(await deps.renderizar(data, gerente));
+      return;
+    }
     const pedidos = await deps.listarPedidos(data);
     const ordem = montarOrdemDoDia(pedidos, { data, gerenteDoDia: gerente });
     res.type('html').send(renderizarOrdemDoDia(ordem));
