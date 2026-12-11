@@ -19,6 +19,10 @@
       <img src="logo.png" alt="" width="28" height="40">
       <span class="marca-texto"><b>BECO</b><b class="ouro">DIAGONAL</b><small>PRODUÇÃO</small></span>
     </a>
+    <nav class="menu" aria-label="Telas">
+      <a href="/" class="ativo" aria-current="page">Quadro</a>
+      <a href="/ordem-do-dia" target="_blank" rel="noopener">Ordem do Dia</a>
+    </nav>
     <label class="busca">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="busca" type="search" placeholder="Buscar pedido ou cliente..." autocomplete="off">
@@ -31,6 +35,8 @@
     <h1>Quadro da <span class="ouro">Produção</span></h1>
     <div class="contadores" id="contadores"></div>
   </section>
+
+  <section id="painel-travas" class="painel-travas" aria-label="Travas" hidden></section>
 
   <main class="palco">
     <div id="quadro" class="quadro" aria-live="polite"></div>
@@ -57,11 +63,10 @@
       <fieldset>
         <legend>Logo do cliente</legend>
         <label class="opcao"><input type="radio" name="logoComVetor" value="sim" required><span>Com vetor</span></label>
-        <label class="opcao"><input type="radio" name="logoComVetor" value="nao"><span>Sem vetor · vetorizar</span></label>
+        <label class="opcao"><input type="radio" name="logoComVetor" value="nao"><span>Sem vetor</span></label>
       </fieldset>
-      <label>Máquina <select name="maquina"><option value="">Operador escolhe depois</option></select></label>
-      <label>O que será feito <textarea name="descricao" rows="2"></textarea></label>
-      <label class="opcao urgente"><input type="checkbox" name="prioridadeExtrema"><span>⚡ Prioridade extrema (pedido-surpresa)</span></label>
+      <label>O que é <input name="descricao" placeholder="Ex.: 300 canetas"></label>
+      <label class="opcao urgente"><input type="checkbox" name="prioridadeExtrema"><span>⚡ Prioridade extrema</span></label>
       <p class="erro" id="erro-novo" role="alert"></p>
       <div class="acoes">
         <button type="button" class="btn-sec" id="cancelar-novo">Cancelar</button>

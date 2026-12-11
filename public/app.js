@@ -1,6 +1,6 @@
 'use strict';
 
-const estado = { etapas: [], maquinas: [], pedidos: [], busca: '' };
+const estado = { etapas: [], maquinas: [], pedidos: [], busca: '', proprietarios: [], painel: null };
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -53,8 +53,9 @@ function tremer(el) {
 
 /* ---------- Dados ---------- */
 async function carregar() {
-  estado.pedidos = await api('/api/pedidos');
+  [estado.pedidos, estado.painel] = await Promise.all([api('/api/pedidos'), api('/api/travas')]);
   desenharContadores();
+  desenharPainelTravas();
   desenharQuadro();
 }
 
@@ -69,15 +70,117 @@ function desenharContadores() {
   const abertos = estado.pedidos.filter((p) => !p.concluido);
   const atrasados = abertos.filter((p) => p.prazo < hoje()).length;
   const urgentes = abertos.filter((p) => p.prioridadeExtrema).length;
-  const prontos = abertos.filter((p) => p.podeAvancar).length;
+  const travados = abertos.filter((p) => p.travas.length).length;
   const c = (n, rotulo, sub, alerta) =>
     `<div class="contador ${alerta && n ? 'alerta' : ''}"><span class="circulo">${n}</span><span><span class="rotulo">${rotulo}</span><span class="sub">${sub}</span></span></div>`;
   $('#contadores').innerHTML = [
     c(abertos.length, 'Em produção', 'pedidos abertos'),
     c(atrasados, 'Atrasados', 'prazo vencido', true),
     c(urgentes, 'Prioridade extrema', 'passam na frente', true),
-    c(prontos, 'Prontos', 'para avançar'),
+    c(travados, 'Travados', 'esperando liberação', true),
   ].join('');
+}
+
+/* ---------- Travas e trava do dia anterior ---------- */
+const hora = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+function duracao(desdeIso) {
+  const min = Math.max(0, Math.floor((Date.now() - Date.parse(desdeIso)) / 60000));
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return min % 60 ? `${h} h ${min % 60} min` : `${h} h`;
+  const d = Math.floor(h / 24);
+  return h % 24 ? `${d} d ${h % 24} h` : `${d} d`;
+}
+const opcoes = (lista, vazio) => (vazio ? [`<option value="">${vazio}</option>`] : []).concat(lista.map((n) => `<option>${esc(n)}</option>`)).join('');
+
+function desenharPainelTravas() {
+  const { travas, diaAnterior } = estado.painel;
+  let html = '';
+  if (diaAnterior.bloqueado) {
+    const lista = diaAnterior.pendentes.map((p) => `<b>#${esc(p.numero)}</b> ${esc(p.cliente)}`).join(', ');
+    html += `<div class="faixa-trava">
+      <div class="faixa-txt"><span class="etq trava">Trava do dia anterior</span>
+        <p>Sobrou de ontem: ${lista}. Pedido novo fica na etapa 01 até terminar ou um dono liberar.</p></div>
+      <form id="form-dia-anterior" class="form-linha">
+        <select name="por" required aria-label="Quem libera">${opcoes(estado.proprietarios, 'Proprietário...')}</select>
+        <input name="motivo" required placeholder="Motivo da liberação" aria-label="Motivo">
+        <button class="btn-ouro" type="submit">Liberar</button>
+      </form></div>`;
+  } else if (diaAnterior.liberacao) {
+    const l = diaAnterior.liberacao;
+    html += `<div class="faixa-ok">Dia anterior liberado por <b>${esc(l.por)}</b> às ${hora(l.em)}: ${esc(l.motivo)}</div>`;
+  }
+  if (travas.length) {
+    html += `<div class="travas-lista">${travas.map((t) => `
+      <button class="trava-item" data-pedido="${t.pedidoId}" type="button">
+        <span class="l1"><b>#${esc(t.numero)}</b> ${esc(t.cliente)}<span class="parado">${duracao(new Date(Date.now() - t.paradoHaMs).toISOString())}</span></span>
+        <span class="tipo">${esc(t.trava)}</span>
+        <span class="quem">Libera: <b>${t.quemLibera.map(esc).join(', ')}</b></span>
+      </button>`).join('')}</div>`;
+  }
+  $('#painel-travas').innerHTML = html;
+  $('#painel-travas').hidden = !html;
+  const f = $('#form-dia-anterior');
+  if (f) f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const dados = Object.fromEntries(new FormData(f));
+    try {
+      await api('/api/dia-anterior/liberar', { method: 'POST', body: JSON.stringify(dados) });
+      avisar(`Trava do dia anterior liberada por ${dados.por}.`);
+      await carregar();
+    } catch (e) { avisar(e.message, true); tremer(f); }
+  };
+  $$('.trava-item').forEach((b) => (b.onclick = () => abrirPedido(Number(b.dataset.pedido))));
+}
+
+function blocoTravas(p) {
+  if (p.concluido) return '';
+  const abertas = p.travas.map((t) => {
+    const ultimo = t.avisados[t.avisados.length - 1];
+    const extra = t.tipo === 'defeito_sem_reposicao'
+      ? `<fieldset class="mini"><legend>Decisão</legend>
+           <label class="opcao"><input type="radio" name="decisaoDefeito" value="seguir_com_menos_pecas" required><span>Seguir com menos peças</span></label>
+           <label class="opcao"><input type="radio" name="decisaoDefeito" value="aguardar_reposicao"><span>Seguir aguardando reposição</span></label></fieldset>`
+      : t.tipo === 'cliente_sem_resposta'
+        ? `<label class="opcao"><input type="checkbox" name="pecaIgualAoMockup" required><span>A peça ficou igual ao mockup</span></label>`
+        : '';
+    return `<div class="caixa-trava" data-trava="${esc(t.id)}">
+      <div class="l1"><span class="etq trava">Travado</span><b>${esc(t.nome)}</b><span class="parado">${duracao(t.abertaEm)}</span></div>
+      <p>${esc(t.descricao)}</p>
+      <p class="quem">Libera: <b>${t.quemLibera.map(esc).join(', ')}</b> · avisado às ${hora(ultimo.em)}</p>
+      <details class="liberar"><summary>Liberar ou avisar de novo</summary>
+      <form class="form-liberar">
+        <div class="form-linha">
+          <select name="por" required aria-label="Quem está liberando">${opcoes(t.quemLibera, 'Quem libera...')}</select>
+          <input name="motivo" required placeholder="Motivo da liberação" aria-label="Motivo">
+        </div>
+        ${extra}
+        <button class="btn-ouro" type="submit">Liberar pedido</button>
+      </form>
+      <form class="form-avisar form-linha">
+        <select name="pessoa" aria-label="Quem avisar">${opcoes(t.quemLibera)}</select>
+        <button class="btn-sec" type="submit">Avisei de novo</button>
+      </form></details>
+    </div>`;
+  }).join('');
+  const bloqueio = p.bloqueioDiaAnterior ? `<div class="caixa-trava suave"><span class="etq trava">Dia anterior</span> ${esc(p.bloqueioDiaAnterior)}</div>` : '';
+  const podeTravar = !p.travas.length && p.travasPossiveis.length
+    ? `<details class="travar"><summary>Travar este pedido</summary>
+        <form id="form-travar">
+          <label>Motivo <select name="tipo" required>${p.travasPossiveis.map((t) => `<option value="${t.tipo}">${esc(t.nome)}</option>`).join('')}</select></label>
+          <label>O que aconteceu <input name="descricao" required placeholder="Ex.: 3 canecas amassadas"></label>
+          ${p.travasPossiveis.some((t) => t.tipo === 'cliente_sem_resposta') ? `<label>Quem validou a prova piloto <select name="validouProvaPiloto">${opcoes(estado.proprietarios, 'Escolha...')}</select></label>` : ''}
+          <button class="btn-sec" type="submit">Travar</button>
+        </form></details>`
+    : '';
+  return bloqueio + abertas + podeTravar;
+}
+
+function abrirPedido(id) {
+  const p = estado.pedidos.find((x) => x.id === id);
+  if (!p) return;
+  desenharDetalhe(p);
+  if (!$('#dlg-pedido').open) $('#dlg-pedido').showModal();
 }
 
 /* ---------- Quadro ---------- */
@@ -86,6 +189,8 @@ function cartao(p, i) {
   const feitos = p.checklist.length - p.pendentes;
   const pct = p.concluido ? 100 : Math.round((feitos / Math.max(p.checklist.length, 1)) * 100);
   const etiquetas = [
+    p.travas.length ? '<span class="etq trava">Travado</span>' : '',
+    p.pendenteDeOntem ? '<span class="etq ouro">De ontem</span>' : '',
     p.prioridadeExtrema ? '<span class="etq alerta">⚡ Prioridade</span>' : '',
     prazo === 'vencido' ? '<span class="etq alerta">Atrasado</span>' : '',
     !p.logoComVetor && p.etapaAtual === 1 && !p.concluido ? '<span class="etq ouro">Sem vetor</span>' : '',
@@ -94,7 +199,7 @@ function cartao(p, i) {
   const progresso = p.concluido
     ? ''
     : `<div class="progresso ${p.podeAvancar ? 'pronto' : ''}"><div class="barra"><span style="width:${pct}%"></span></div><span class="txt">${feitos}/${p.checklist.length}</span></div>`;
-  return `<button class="pedido ${p.prioridadeExtrema ? 'urgente' : ''}" data-id="${p.id}" draggable="${!p.concluido}" style="--i:${i}"
+  return `<button class="pedido ${p.prioridadeExtrema ? 'urgente' : ''} ${p.travas.length ? 'travado' : ''}" data-id="${p.id}" draggable="${!p.concluido}" style="--i:${i}"
       aria-label="Pedido ${esc(p.numero)}, ${esc(p.cliente)}, prazo ${fmtData(p.prazo)}">
     <div class="l1"><span class="num">#${esc(p.numero)}</span><span class="prazo ${prazo}">${prazo === 'hoje' ? 'Hoje' : fmtData(p.prazo)}</span></div>
     <div class="cliente">${esc(p.cliente)}</div>
@@ -228,17 +333,17 @@ function trilha(p) {
 
 function desenharDetalhe(p) {
   const etapa = estado.etapas.find((e) => e.numero === p.etapaAtual);
-  const opcoesMaquina = ['<option value="">Não definida</option>']
+  const opcoesMaquina = ['<option value="">Escolher</option>']
     .concat(estado.maquinas.map((m) => `<option ${m === p.maquina ? 'selected' : ''}>${esc(m)}</option>`))
     .join('');
   const corpo = p.concluido
     ? '<div class="concluido-msg">✓ Pedido concluído e entregue para qualidade e logística.</div>'
     : `<h3>${doisDigitos(etapa.numero)} · ${esc(etapa.nome)}</h3>
-       <p class="quem-faz">Quem faz: ${esc(etapa.quemFaz)}${etapa.regra === 'qualquer' ? ' · basta marcar uma das opções' : ''}</p>
+       <p class="quem-faz">${esc(etapa.quemFaz)}${etapa.regra === 'qualquer' ? ' · marque uma' : ''}</p>
        <ul class="checklist">${p.checklist
          .map((i) => `<li><label><input type="checkbox" data-item="${esc(i.id)}" ${i.marcado ? 'checked' : ''}><span>${esc(i.texto)}</span></label></li>`)
          .join('')}</ul>
-       ${p.podeAvancar ? '' : '<p class="dica">Marque os itens acima para liberar o avanço. No quadro, você também pode arrastar o cartão para a próxima coluna.</p>'}`;
+       ${p.podeAvancar || p.travas.length || p.bloqueioDiaAnterior ? '' : '<p class="dica">Marque e avance. No quadro, dá para arrastar o cartão.</p>'}`;
 
   $('#detalhe').className = 'detalhe';
   $('#detalhe').innerHTML = `
@@ -248,17 +353,16 @@ function desenharDetalhe(p) {
     </div>
     ${trilha(p)}
     <dl>
-      <div><dt>PV</dt><dd>${esc(p.pvNumero)}</dd></div>
-      <div><dt>Quantidade</dt><dd>${p.quantidade} un</dd></div>
+      <div><dt>PV</dt><dd>${esc(p.pvNumero)} · ${p.quantidade} un</dd></div>
       <div><dt>Prazo</dt><dd class="${situacaoPrazo(p) === 'vencido' ? 'ouro' : ''}">${fmtData(p.prazo)}</dd></div>
-      <div><dt>Serviço</dt><dd>${servico(p.tipoServico)}</dd></div>
-      <div><dt>Logo</dt><dd>${p.logoComVetor ? 'Com vetor' : 'Sem vetor'}</dd></div>
+      <div><dt>Serviço</dt><dd>${servico(p.tipoServico)}${p.logoComVetor ? '' : ' · sem vetor'}</dd></div>
       <div><dt>Máquina</dt><dd><select id="sel-maquina" aria-label="Máquina">${opcoesMaquina}</select></dd></div>
       ${p.descricao ? `<div style="grid-column:1/-1"><dt>O que fazer</dt><dd>${esc(p.descricao)}</dd></div>` : ''}
     </dl>
+    ${blocoTravas(p)}
     ${corpo}
     <p class="erro" id="erro-detalhe" role="alert"></p>
-    ${p.concluido ? '' : `<div class="acoes"><button type="button" class="btn-ouro" id="btn-avancar" ${p.podeAvancar ? '' : 'disabled'}>${p.etapaAtual === 8 ? 'Concluir pedido ✓' : `Avançar para ${doisDigitos(p.etapaAtual + 1)} · ${esc(estado.etapas[p.etapaAtual].nome)} →`}</button></div>`}`;
+    ${p.concluido ? '' : `<div class="acoes"><button type="button" class="btn-ouro" id="btn-avancar" ${p.podeAvancar ? '' : 'disabled'}>${p.etapaAtual === 8 ? 'Concluir ✓' : `Avançar → ${esc(estado.etapas[p.etapaAtual].nome)}`}</button></div>`}`;
 
   const atualizar = async (promessa) => {
     try {
@@ -277,6 +381,28 @@ function desenharDetalhe(p) {
     cb.onchange = () =>
       atualizar(api(`/api/pedidos/${p.id}/itens`, { method: 'POST', body: JSON.stringify({ etapa: p.etapaAtual, itemId: cb.dataset.item, marcado: cb.checked }) }));
   });
+  const ft = $('#form-travar');
+  if (ft) ft.onsubmit = (ev) => {
+    ev.preventDefault();
+    const dados = Object.fromEntries(new FormData(ft));
+    atualizar(api(`/api/pedidos/${p.id}/travas`, { method: 'POST', body: JSON.stringify(dados) })).then((n) => n && avisar(`Pedido #${p.numero} travado. Quem libera já foi avisado.`));
+  };
+  $$('#detalhe .caixa-trava[data-trava]').forEach((cx) => {
+    const tid = cx.dataset.trava;
+    $('.form-avisar', cx).onsubmit = async (ev) => {
+      ev.preventDefault();
+      const pessoa = new FormData(ev.target).get('pessoa');
+      await atualizar(api(`/api/travas/${tid}/avisos`, { method: 'POST', body: JSON.stringify({ pessoa }) }).then(() => api(`/api/pedidos/${p.id}`)));
+      avisar(`Aviso para ${pessoa} registrado.`);
+    };
+    $('.form-liberar', cx).onsubmit = async (ev) => {
+      ev.preventDefault();
+      const f = new FormData(ev.target);
+      const dados = { por: f.get('por'), motivo: f.get('motivo'), decisaoDefeito: f.get('decisaoDefeito') || undefined, pecaIgualAoMockup: f.get('pecaIgualAoMockup') === 'on' };
+      const novo = await atualizar(api(`/api/travas/${tid}/liberar`, { method: 'POST', body: JSON.stringify(dados) }).then(() => api(`/api/pedidos/${p.id}`)));
+      if (novo) avisar(`Pedido #${p.numero} liberado por ${dados.por}.`);
+    };
+  });
   const btn = $('#btn-avancar');
   if (btn) {
     btn.onclick = async (ev) => {
@@ -292,9 +418,7 @@ function desenharDetalhe(p) {
 
 quadro.addEventListener('click', (ev) => {
   const el = ev.target.closest('.pedido');
-  if (!el) return;
-  desenharDetalhe(estado.pedidos.find((x) => x.id === Number(el.dataset.id)));
-  $('#dlg-pedido').showModal();
+  if (el) abrirPedido(Number(el.dataset.id));
 });
 
 /* ---------- Novo pedido ---------- */
@@ -316,7 +440,6 @@ $('#form-novo').addEventListener('submit', async (ev) => {
     prazo: f.get('prazo'),
     tipoServico: f.get('tipoServico'),
     logoComVetor: f.get('logoComVetor') === 'sim',
-    maquina: f.get('maquina') || null,
     descricao: f.get('descricao'),
     prioridadeExtrema: f.get('prioridadeExtrema') === 'on',
   };
@@ -348,7 +471,7 @@ document.addEventListener('keydown', (ev) => {
   const cfg = await api('/api/etapas');
   estado.etapas = cfg.etapas;
   estado.maquinas = cfg.maquinas;
-  $('#form-novo select[name=maquina]').insertAdjacentHTML('beforeend', cfg.maquinas.map((m) => `<option>${esc(m)}</option>`).join(''));
+  estado.proprietarios = cfg.proprietarios;
   await carregar();
   setInterval(() => { if (!$('dialog[open]') && !arrastado) carregar(); }, 30000);
 })();

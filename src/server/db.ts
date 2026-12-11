@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { NovoPedido, Pedido } from '../lib/pedidos/tipos';
+import type { LiberacaoDiaAnterior, OrdemDoDia, Trava } from '../lib/travas/index.js';
 
 interface LinhaPedido {
   id: number;
@@ -72,6 +73,9 @@ export class RepositorioPedidos {
         criado_em TEXT NOT NULL,
         atualizado_em TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS travas (id TEXT PRIMARY KEY, pedido_id INTEGER NOT NULL, dados TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS ordens_do_dia (dia TEXT PRIMARY KEY, pedido_ids TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS liberacoes_dia_anterior (dia TEXT PRIMARY KEY, dados TEXT NOT NULL);
     `);
   }
 
@@ -134,6 +138,37 @@ export class RepositorioPedidos {
         p.id,
       );
     return this.obter(p.id)!;
+  }
+
+  listarTravas(): Trava[] {
+    const linhas = this.db.prepare('SELECT dados FROM travas ORDER BY rowid').all() as { dados: string }[];
+    return linhas.map((l) => JSON.parse(l.dados));
+  }
+
+  salvarTrava(t: Trava): void {
+    this.db
+      .prepare('INSERT INTO travas (id, pedido_id, dados) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET dados = excluded.dados')
+      .run(t.id, t.pedidoId, JSON.stringify(t));
+  }
+
+  listarOrdens(): OrdemDoDia[] {
+    const linhas = this.db.prepare('SELECT dia, pedido_ids FROM ordens_do_dia').all() as { dia: string; pedido_ids: string }[];
+    return linhas.map((l) => ({ dia: l.dia, pedidoIds: JSON.parse(l.pedido_ids) }));
+  }
+
+  salvarOrdem(o: OrdemDoDia): void {
+    this.db
+      .prepare('INSERT INTO ordens_do_dia (dia, pedido_ids) VALUES (?, ?) ON CONFLICT(dia) DO UPDATE SET pedido_ids = excluded.pedido_ids')
+      .run(o.dia, JSON.stringify(o.pedidoIds));
+  }
+
+  listarLiberacoes(): LiberacaoDiaAnterior[] {
+    const linhas = this.db.prepare('SELECT dados FROM liberacoes_dia_anterior').all() as { dados: string }[];
+    return linhas.map((l) => JSON.parse(l.dados));
+  }
+
+  salvarLiberacao(l: LiberacaoDiaAnterior): void {
+    this.db.prepare('INSERT OR REPLACE INTO liberacoes_dia_anterior (dia, dados) VALUES (?, ?)').run(l.dia, JSON.stringify(l));
   }
 
   fechar(): void {
