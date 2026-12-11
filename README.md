@@ -40,3 +40,16 @@ Variáveis opcionais: `PORT` (padrão 3000) e `DB_PATH` (arquivo do banco SQLite
 | PATCH | `/api/pedidos/:id/maquina` | Define a máquina |
 | POST | `/api/pedidos/:id/itens` | Marca ou desmarca um item: `{ "itemId": "pv", "marcado": true }` |
 | POST | `/api/pedidos/:id/avancar` | Avança para a próxima etapa (422 se faltar item) |
+
+
+## Produção: Ordem do Dia
+
+Folha A4 impressa toda manhã para o gerente do dia (pendentes de ontem, prioridade extrema,
+fila por prazo de entrega, travados, fechamento com assinaturas e, no verso, as 8 etapas).
+
+- Lógica e HTML: `src/lib/ordem-do-dia/` (puro, recebe `PedidoOrdem[]`).
+- Rota Express: `criarRotaOrdemDoDia({ listarPedidos })` em `src/server/ordem-do-dia.ts`,
+  servindo `GET /ordem-do-dia?data=AAAA-MM-DD&gerente=Nome`.
+- Demonstração com os pedidos de exemplo do modelo: `npm run ordem-do-dia:demo` e abrir
+  `http://localhost:3000/ordem-do-dia?data=2026-11-25`.
+- Testes: `npm test`.

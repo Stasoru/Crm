@@ -60,6 +60,13 @@ button:disabled { cursor: not-allowed; }
 .busca input { flex: 1; min-width: 0; background: none; border: none; outline: none; color: var(--texto); font: inherit; }
 .busca input::placeholder { color: var(--apagado); }
 
+/* Menu entre as telas, sublinhado dourado como no site */
+.menu { display: flex; gap: 4px; }
+.menu a { position: relative; padding: 8px 12px; color: var(--apagado); text-decoration: none; font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; transition: color .2s; white-space: nowrap; }
+.menu a::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 2px; height: 2px; background: var(--grad-ouro); transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+.menu a:hover, .menu a.ativo { color: var(--texto); }
+.menu a:hover::after, .menu a.ativo::after { transform: scaleX(1); }
+
 /* Botões no estilo do site: retos, caixa alta, espaçados */
 .btn-ouro, .btn-sec {
   display: inline-flex; align-items: center; gap: 8px; justify-content: center;
@@ -267,6 +274,8 @@ legend { padding: 0 6px; font-size: .8rem; font-weight: 700; color: var(--apagad
 @media (max-width: 760px) {
   .topo { flex-wrap: wrap; padding: 10px 14px; gap: 10px; }
   .busca { order: 3; max-width: none; flex-basis: 100%; }
+  .menu { order: 4; flex-basis: 100%; justify-content: center; }
+  .menu a { padding: 6px 10px; font-size: .7rem; }
   #btn-novo { margin-left: auto; padding: 10px 14px; }
   .abertura { padding-top: 22px; }
   .contadores { gap: 14px; }

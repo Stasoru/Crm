@@ -6,7 +6,8 @@
     "start": "tsx src/server/index.ts",
     "dev": "tsx watch src/server/index.ts",
     "test": "vitest run",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "ordem-do-dia:demo": "tsx src/server/demo-ordem-do-dia.ts"
   },
   "repository": {
     "type": "git",

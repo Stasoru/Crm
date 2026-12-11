@@ -13,6 +13,8 @@ import {
 } from '../lib/pedidos/fluxo';
 import type { Pedido } from '../lib/pedidos/tipos';
 import { NumeroDuplicado, type RepositorioPedidos } from './db';
+import { criarRotaOrdemDoDia } from './ordem-do-dia';
+import { producaoIniciadaEm } from '../lib/pedidos/fluxo';
 
 /** Pedido com o checklist da etapa atual já resolvido, pronto para a tela. */
 function comChecklist(p: Pedido) {
@@ -89,6 +91,13 @@ export function criarApp(repo: RepositorioPedidos) {
     const p = buscar(req, res);
     if (p) res.json(comChecklist(repo.salvar(avancar(p))));
   });
+
+  // Folha A4 da Ordem do Dia, com os pedidos reais do banco.
+  app.use(
+    criarRotaOrdemDoDia({
+      listarPedidos: () => repo.listar().map((p) => ({ ...p, producaoIniciadaEm: producaoIniciadaEm(p) })),
+    }),
+  );
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof ErroFluxo) return res.status(422).json({ erro: err.message });
