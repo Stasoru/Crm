@@ -39,7 +39,7 @@ export function semearDemonstracao(repo: Loja, hoje = new Date()): void {
     [{ ...base, numero: '1042', cliente: 'Mariotti Agro', pvNumero: 'PV-874', quantidade: 120, prazo: dia(-1, hoje), tipoServico: 'adesivagem', maquina: 'DTF UV', descricao: '120 garrafas, adesivo DTF UV' }, (p) => andar(p, 1, ontem)],
     [{ ...base, numero: '1041', cliente: 'Franciosi Sementes', pvNumero: 'PV-870', quantidade: 300, prazo: dia(1, hoje), maquina: 'UV 1', descricao: '300 canetas, gravação', prioridadeExtrema: true }, (p) => marcarTudo(andar(p, 2, hoje), hoje)],
     [{ ...base, numero: '1049', cliente: 'Loja Azul', pvNumero: 'PV-890', quantidade: 90, prazo: dia(3, hoje), descricao: '90 chaveiros de madeira' }, (p) => andar(p, 3, hoje)],
-    [{ ...base, numero: '1044', cliente: 'Café Sertão', pvNumero: 'PV-877', quantidade: 80, prazo: dia(7, hoje), maquina: 'Fiber', descricao: '80 canecas inox' }, (p) => marcarTudo(andar(p, 4, hoje), hoje, 1)],
+    [{ ...base, numero: '1044', cliente: 'Café Sertão', pvNumero: 'PV-877', quantidade: 80, prazo: dia(7, hoje), maquina: 'Fiber', descricao: '80 canecas inox' }, (p) => andar(p, 4, hoje)],
     [{ ...base, numero: '1045', cliente: 'Clínica Verde', pvNumero: 'PV-879', quantidade: 200, prazo: dia(5, hoje), maquina: 'Galvo', descricao: '200 squeezes' }, (p) => andar(p, 5, hoje)],
     [{ ...base, numero: '1050', cliente: 'Fama Eventos', pvNumero: 'PV-893', quantidade: 50, prazo: dia(4, hoje), descricao: '50 crachás de acrílico' }, (p) => andar(p, 6, hoje)],
   ];

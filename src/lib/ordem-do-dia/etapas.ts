@@ -1,13 +1,13 @@
 /** As 8 etapas da produção, com o resumo de uma linha do verso da folha. */
 export const ETAPAS = [
-  { numero: 1, nome: 'Receber o card', resumo: 'conferir cliente, PV, prazo, serviço e se a logo tem vetor.' },
-  { numero: 2, nome: 'Pegar o material', resumo: 'retirar na loja com o PV físico.' },
-  { numero: 3, nome: 'Conferir e contar', resumo: 'quantidade, defeitos e peças iguais; defeito volta ao estoque.' },
-  { numero: 4, nome: 'Montar gabarito', resumo: 'usar o da biblioteca ou montar e cadastrar com foto.' },
-  { numero: 5, nome: 'Tirar parâmetro', resumo: 'foco, velocidade, potência, crosshatch, limpeza, contorno; salvar.' },
-  { numero: 6, nome: 'Prova piloto', resumo: '1 peça, validar com proprietário, foto para o vendedor.' },
-  { numero: 7, nome: 'Aprovação', resumo: 'cliente aprova, ou proprietário libera se ficou igual ao mockup.' },
-  { numero: 8, nome: 'Produção', resumo: 'produzir o total e entregar para qualidade e logística.' },
+  { numero: 1, nome: 'Receber o card', resumo: 'conferir PV e logo; vetorizar se precisar.' },
+  { numero: 2, nome: 'Pegar o material', resumo: 'trazer o material para a produção.' },
+  { numero: 3, nome: 'Conferir e contar', resumo: 'quantidade e defeitos; defeito sem reposição trava.' },
+  { numero: 4, nome: 'Gabarito', resumo: 'usar o da biblioteca ou montar um.' },
+  { numero: 5, nome: 'Parâmetro', resumo: 'ajustar na máquina e salvar.' },
+  { numero: 6, nome: 'Prova piloto', resumo: '1 peça, dono aprova, foto ao vendedor.' },
+  { numero: 7, nome: 'Aprovação', resumo: 'cliente aprova, ou dono libera se ficou igual ao mockup.' },
+  { numero: 8, nome: 'Produção', resumo: 'produzir tudo e entregar à qualidade.' },
 ] as const;
 
 /** "5. Tirar parâmetro" */

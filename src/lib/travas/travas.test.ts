@@ -159,7 +159,7 @@ describe('painel: tempo parado e quem foi avisado', () => {
   it('converte para a seção Travados da Ordem do Dia', () => {
     const t = abrirTrava({ id: 'a', pedido: pedido(1, 1), tipo: 'logo_dificil', descricao: 'JPG borrado', agora: T0 });
     expect(travaParaOrdemDoDia(t)).toEqual({
-      motivo: 'Logo difícil de vetorizar: JPG borrado',
+      motivo: 'Logo difícil: JPG borrado',
       desde: '2026-12-09',
       quemLibera: 'Lopez',
       liberado: false,

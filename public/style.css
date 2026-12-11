@@ -296,13 +296,15 @@ legend { padding: 0 6px; font-size: .8rem; font-weight: 700; color: var(--apagad
 .caixa-trava.suave { display: block; font-size: .88rem; border-color: hsl(0 62% 45% / .35); }
 .caixa-trava .l1 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .caixa-trava p { margin: 0; font-size: .9rem; }
-.form-liberar { display: grid; gap: 8px; padding-top: 8px; border-top: 1px dashed hsl(0 62% 45% / .35); }
+.liberar summary { font-size: .85rem; }
+.liberar[open] summary { margin-bottom: 8px; }
+.form-liberar { display: grid; gap: 8px; padding-top: 8px; border-top: 1px dashed hsl(0 62% 45% / .35); margin-bottom: 10px; }
 .form-liberar .btn-ouro { justify-self: start; }
 fieldset.mini { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 fieldset.mini legend { font-size: .78rem; color: var(--apagado); margin-bottom: 4px; }
 .travar { margin-top: 18px; border: 1px dashed var(--borda); border-radius: var(--raio); padding: 10px 14px; }
-.travar summary { cursor: pointer; font-weight: 700; color: var(--apagado); }
-.travar summary:hover { color: var(--texto); }
+.liberar summary, .travar summary { cursor: pointer; font-weight: 700; color: var(--apagado); }
+.liberar summary:hover, .travar summary:hover { color: var(--texto); }
 .travar form { display: grid; gap: 10px; margin-top: 10px; }
 .travar label { display: grid; gap: 4px; font-size: .85rem; color: var(--apagado); }
 

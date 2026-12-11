@@ -73,8 +73,8 @@ describe('montarOrdemDoDia', () => {
   it('monta "o que é" e "próximo passo" quando o pedido não tem texto', () => {
     const o = montarOrdemDoDia([base({ quantidade: 80, tipoServico: 'adesivagem', etapaAtual: 4 })], { data: DIA });
     expect(o.fila[0].oQueE).toBe('80 peças, adesivagem');
-    expect(o.fila[0].etapa).toBe('4. Montar gabarito');
-    expect(o.fila[0].proximoPasso).toBe('Usar o da biblioteca ou montar e cadastrar com foto');
+    expect(o.fila[0].etapa).toBe('4. Gabarito');
+    expect(o.fila[0].proximoPasso).toBe('Usar o da biblioteca ou montar um');
   });
 
   it('usa o gerente do dia quando informado', () => {

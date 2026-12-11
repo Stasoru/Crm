@@ -70,7 +70,6 @@ function desenharContadores() {
   const abertos = estado.pedidos.filter((p) => !p.concluido);
   const atrasados = abertos.filter((p) => p.prazo < hoje()).length;
   const urgentes = abertos.filter((p) => p.prioridadeExtrema).length;
-  const prontos = abertos.filter((p) => p.podeAvancar).length;
   const travados = abertos.filter((p) => p.travas.length).length;
   const c = (n, rotulo, sub, alerta) =>
     `<div class="contador ${alerta && n ? 'alerta' : ''}"><span class="circulo">${n}</span><span><span class="rotulo">${rotulo}</span><span class="sub">${sub}</span></span></div>`;
@@ -79,7 +78,6 @@ function desenharContadores() {
     c(atrasados, 'Atrasados', 'prazo vencido', true),
     c(urgentes, 'Prioridade extrema', 'passam na frente', true),
     c(travados, 'Travados', 'esperando liberação', true),
-    c(prontos, 'Prontos', 'para avançar'),
   ].join('');
 }
 
@@ -102,7 +100,7 @@ function desenharPainelTravas() {
     const lista = diaAnterior.pendentes.map((p) => `<b>#${esc(p.numero)}</b> ${esc(p.cliente)}`).join(', ');
     html += `<div class="faixa-trava">
       <div class="faixa-txt"><span class="etq trava">Trava do dia anterior</span>
-        <p>Sobrou produção de ontem: ${lista}. Pedidos novos não saem da etapa 01 até terminar ou um proprietário liberar.</p></div>
+        <p>Sobrou de ontem: ${lista}. Pedido novo fica na etapa 01 até terminar ou um dono liberar.</p></div>
       <form id="form-dia-anterior" class="form-linha">
         <select name="por" required aria-label="Quem libera">${opcoes(estado.proprietarios, 'Proprietário...')}</select>
         <input name="motivo" required placeholder="Motivo da liberação" aria-label="Motivo">
@@ -110,14 +108,14 @@ function desenharPainelTravas() {
       </form></div>`;
   } else if (diaAnterior.liberacao) {
     const l = diaAnterior.liberacao;
-    html += `<div class="faixa-ok">Trava do dia anterior liberada por <b>${esc(l.por)}</b> às ${hora(l.em)}: ${esc(l.motivo)}</div>`;
+    html += `<div class="faixa-ok">Dia anterior liberado por <b>${esc(l.por)}</b> às ${hora(l.em)}: ${esc(l.motivo)}</div>`;
   }
   if (travas.length) {
     html += `<div class="travas-lista">${travas.map((t) => `
       <button class="trava-item" data-pedido="${t.pedidoId}" type="button">
-        <span class="l1"><b>#${esc(t.numero)}</b> ${esc(t.cliente)}<span class="parado">parado há ${duracao(new Date(Date.now() - t.paradoHaMs).toISOString())}</span></span>
+        <span class="l1"><b>#${esc(t.numero)}</b> ${esc(t.cliente)}<span class="parado">${duracao(new Date(Date.now() - t.paradoHaMs).toISOString())}</span></span>
         <span class="tipo">${esc(t.trava)}</span>
-        <span class="quem">Quem libera: <b>${t.quemLibera.map(esc).join(', ')}</b> · último aviso há ${esc(t.ultimoAvisoHa)}</span>
+        <span class="quem">Libera: <b>${t.quemLibera.map(esc).join(', ')}</b></span>
       </button>`).join('')}</div>`;
   }
   $('#painel-travas').innerHTML = html;
@@ -138,7 +136,7 @@ function desenharPainelTravas() {
 function blocoTravas(p) {
   if (p.concluido) return '';
   const abertas = p.travas.map((t) => {
-    const avisados = t.avisados.map((a) => `${esc(a.pessoa)} às ${hora(a.em)}`).join(' · ');
+    const ultimo = t.avisados[t.avisados.length - 1];
     const extra = t.tipo === 'defeito_sem_reposicao'
       ? `<fieldset class="mini"><legend>Decisão</legend>
            <label class="opcao"><input type="radio" name="decisaoDefeito" value="seguir_com_menos_pecas" required><span>Seguir com menos peças</span></label>
@@ -147,13 +145,10 @@ function blocoTravas(p) {
         ? `<label class="opcao"><input type="checkbox" name="pecaIgualAoMockup" required><span>A peça ficou igual ao mockup</span></label>`
         : '';
     return `<div class="caixa-trava" data-trava="${esc(t.id)}">
-      <div class="l1"><span class="etq trava">Travado</span><b>${esc(t.nome)}</b><span class="parado">parado há ${duracao(t.abertaEm)}</span></div>
-      <p>${esc(t.descricao)}${t.validouProvaPiloto ? ` · prova piloto validada por ${esc(t.validouProvaPiloto)}` : ''}</p>
-      <p class="quem">Quem libera: <b>${t.quemLibera.map(esc).join(', ')}</b><br>Avisados: ${avisados}</p>
-      <form class="form-avisar form-linha">
-        <select name="pessoa" aria-label="Quem avisar">${opcoes(t.quemLibera)}</select>
-        <button class="btn-sec" type="submit">Avisei de novo</button>
-      </form>
+      <div class="l1"><span class="etq trava">Travado</span><b>${esc(t.nome)}</b><span class="parado">${duracao(t.abertaEm)}</span></div>
+      <p>${esc(t.descricao)}</p>
+      <p class="quem">Libera: <b>${t.quemLibera.map(esc).join(', ')}</b> · avisado às ${hora(ultimo.em)}</p>
+      <details class="liberar"><summary>Liberar ou avisar de novo</summary>
       <form class="form-liberar">
         <div class="form-linha">
           <select name="por" required aria-label="Quem está liberando">${opcoes(t.quemLibera, 'Quem libera...')}</select>
@@ -162,16 +157,20 @@ function blocoTravas(p) {
         ${extra}
         <button class="btn-ouro" type="submit">Liberar pedido</button>
       </form>
+      <form class="form-avisar form-linha">
+        <select name="pessoa" aria-label="Quem avisar">${opcoes(t.quemLibera)}</select>
+        <button class="btn-sec" type="submit">Avisei de novo</button>
+      </form></details>
     </div>`;
   }).join('');
   const bloqueio = p.bloqueioDiaAnterior ? `<div class="caixa-trava suave"><span class="etq trava">Dia anterior</span> ${esc(p.bloqueioDiaAnterior)}</div>` : '';
   const podeTravar = !p.travas.length && p.travasPossiveis.length
     ? `<details class="travar"><summary>Travar este pedido</summary>
         <form id="form-travar">
-          <label>Por que travou <select name="tipo" required>${p.travasPossiveis.map((t) => `<option value="${t.tipo}">${esc(t.nome)}</option>`).join('')}</select></label>
+          <label>Motivo <select name="tipo" required>${p.travasPossiveis.map((t) => `<option value="${t.tipo}">${esc(t.nome)}</option>`).join('')}</select></label>
           <label>O que aconteceu <input name="descricao" required placeholder="Ex.: 3 canecas amassadas"></label>
           ${p.travasPossiveis.some((t) => t.tipo === 'cliente_sem_resposta') ? `<label>Quem validou a prova piloto <select name="validouProvaPiloto">${opcoes(estado.proprietarios, 'Escolha...')}</select></label>` : ''}
-          <button class="btn-sec" type="submit">Travar e avisar quem libera</button>
+          <button class="btn-sec" type="submit">Travar</button>
         </form></details>`
     : '';
   return bloqueio + abertas + podeTravar;
@@ -334,17 +333,17 @@ function trilha(p) {
 
 function desenharDetalhe(p) {
   const etapa = estado.etapas.find((e) => e.numero === p.etapaAtual);
-  const opcoesMaquina = ['<option value="">Não definida</option>']
+  const opcoesMaquina = ['<option value="">Escolher</option>']
     .concat(estado.maquinas.map((m) => `<option ${m === p.maquina ? 'selected' : ''}>${esc(m)}</option>`))
     .join('');
   const corpo = p.concluido
     ? '<div class="concluido-msg">✓ Pedido concluído e entregue para qualidade e logística.</div>'
     : `<h3>${doisDigitos(etapa.numero)} · ${esc(etapa.nome)}</h3>
-       <p class="quem-faz">Quem faz: ${esc(etapa.quemFaz)}${etapa.regra === 'qualquer' ? ' · basta marcar uma das opções' : ''}</p>
+       <p class="quem-faz">${esc(etapa.quemFaz)}${etapa.regra === 'qualquer' ? ' · marque uma' : ''}</p>
        <ul class="checklist">${p.checklist
          .map((i) => `<li><label><input type="checkbox" data-item="${esc(i.id)}" ${i.marcado ? 'checked' : ''}><span>${esc(i.texto)}</span></label></li>`)
          .join('')}</ul>
-       ${p.podeAvancar || p.travas.length || p.bloqueioDiaAnterior ? '' : '<p class="dica">Marque os itens acima para liberar o avanço. No quadro, você também pode arrastar o cartão para a próxima coluna.</p>'}`;
+       ${p.podeAvancar || p.travas.length || p.bloqueioDiaAnterior ? '' : '<p class="dica">Marque e avance. No quadro, dá para arrastar o cartão.</p>'}`;
 
   $('#detalhe').className = 'detalhe';
   $('#detalhe').innerHTML = `
@@ -354,18 +353,16 @@ function desenharDetalhe(p) {
     </div>
     ${trilha(p)}
     <dl>
-      <div><dt>PV</dt><dd>${esc(p.pvNumero)}</dd></div>
-      <div><dt>Quantidade</dt><dd>${p.quantidade} un</dd></div>
+      <div><dt>PV</dt><dd>${esc(p.pvNumero)} · ${p.quantidade} un</dd></div>
       <div><dt>Prazo</dt><dd class="${situacaoPrazo(p) === 'vencido' ? 'ouro' : ''}">${fmtData(p.prazo)}</dd></div>
-      <div><dt>Serviço</dt><dd>${servico(p.tipoServico)}</dd></div>
-      <div><dt>Logo</dt><dd>${p.logoComVetor ? 'Com vetor' : 'Sem vetor'}</dd></div>
+      <div><dt>Serviço</dt><dd>${servico(p.tipoServico)}${p.logoComVetor ? '' : ' · sem vetor'}</dd></div>
       <div><dt>Máquina</dt><dd><select id="sel-maquina" aria-label="Máquina">${opcoesMaquina}</select></dd></div>
       ${p.descricao ? `<div style="grid-column:1/-1"><dt>O que fazer</dt><dd>${esc(p.descricao)}</dd></div>` : ''}
     </dl>
     ${blocoTravas(p)}
     ${corpo}
     <p class="erro" id="erro-detalhe" role="alert"></p>
-    ${p.concluido ? '' : `<div class="acoes"><button type="button" class="btn-ouro" id="btn-avancar" ${p.podeAvancar ? '' : 'disabled'}>${p.etapaAtual === 8 ? 'Concluir pedido ✓' : `Avançar para ${doisDigitos(p.etapaAtual + 1)} · ${esc(estado.etapas[p.etapaAtual].nome)} →`}</button></div>`}`;
+    ${p.concluido ? '' : `<div class="acoes"><button type="button" class="btn-ouro" id="btn-avancar" ${p.podeAvancar ? '' : 'disabled'}>${p.etapaAtual === 8 ? 'Concluir ✓' : `Avançar → ${esc(estado.etapas[p.etapaAtual].nome)}`}</button></div>`}`;
 
   const atualizar = async (promessa) => {
     try {
@@ -443,7 +440,6 @@ $('#form-novo').addEventListener('submit', async (ev) => {
     prazo: f.get('prazo'),
     tipoServico: f.get('tipoServico'),
     logoComVetor: f.get('logoComVetor') === 'sim',
-    maquina: f.get('maquina') || null,
     descricao: f.get('descricao'),
     prioridadeExtrema: f.get('prioridadeExtrema') === 'on',
   };
@@ -476,7 +472,6 @@ document.addEventListener('keydown', (ev) => {
   estado.etapas = cfg.etapas;
   estado.maquinas = cfg.maquinas;
   estado.proprietarios = cfg.proprietarios;
-  $('#form-novo select[name=maquina]').insertAdjacentHTML('beforeend', cfg.maquinas.map((m) => `<option>${esc(m)}</option>`).join(''));
   await carregar();
   setInterval(() => { if (!$('dialog[open]') && !arrastado) carregar(); }, 30000);
 })();

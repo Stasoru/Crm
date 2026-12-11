@@ -7,7 +7,7 @@ import type { LiberacaoDiaAnterior, OrdemDoDia, Trava } from '../src/lib/travas/
 import { hojeEmSaoPaulo } from '../src/lib/ordem-do-dia/index.ts';
 import { semearDemonstracao } from '../src/server/demo';
 
-const CHAVE = 'beco-crm-demo-v2';
+const CHAVE = 'beco-crm-demo-v3';
 interface Dados { pedidos: Pedido[]; travas: Trava[]; ordens: OrdemDoDia[]; liberacoes: LiberacaoDiaAnterior[] }
 const vazio = (): Dados => ({ pedidos: [], travas: [], ordens: [], liberacoes: [] });
 

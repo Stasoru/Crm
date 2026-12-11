@@ -43,8 +43,8 @@ describe('API de pedidos', () => {
   it('cadastra, lista e busca um pedido na etapa 1', async () => {
     const criado = await req('POST', '/api/pedidos', novo);
     expect(criado.status).toBe(201);
-    expect(criado.corpo).toMatchObject({ numero: '500', etapaAtual: 1, concluido: false, podeAvancar: false, pendentes: 4 });
-    expect(criado.corpo.checklist).toHaveLength(4);
+    expect(criado.corpo).toMatchObject({ numero: '500', etapaAtual: 1, concluido: false, podeAvancar: false, pendentes: 1 });
+    expect(criado.corpo.checklist).toHaveLength(1);
 
     const lista = await req('GET', '/api/pedidos');
     expect(lista.corpo).toHaveLength(1);
@@ -74,7 +74,7 @@ describe('API de pedidos', () => {
     const avancado = await req('POST', `/api/pedidos/${p.id}/avancar`);
     expect(avancado.status).toBe(200);
     expect(avancado.corpo.etapaAtual).toBe(2);
-    expect(avancado.corpo.checklist.map((i: { id: string }) => i.id)).toEqual(['pv-fisico', 'material-retirado']);
+    expect(avancado.corpo.checklist.map((i: { id: string }) => i.id)).toEqual(['material']);
 
     // persistido
     expect(repo.obter(p.id)?.etapaAtual).toBe(2);

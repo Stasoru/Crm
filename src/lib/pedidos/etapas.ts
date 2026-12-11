@@ -23,7 +23,10 @@ export const TIPOS_SERVICO = [
   { valor: 'adesivagem', rotulo: 'Adesivagem' },
 ] as const;
 
-/** As 8 etapas fixas, conforme o "Passo a passo da produção". */
+/**
+ * As 8 etapas fixas, com o mínimo de itens: um toque por etapa na maioria delas.
+ * Cliente, serviço e prazo já vêm do cadastro; defeito e cliente sumido viram trava.
+ */
 export const ETAPAS: readonly Etapa[] = [
   {
     numero: 1,
@@ -31,94 +34,38 @@ export const ETAPAS: readonly Etapa[] = [
     quemFaz: 'Gerente do dia',
     regra: 'todos',
     itens: [
-      { id: 'cliente', texto: 'Nome do cliente preenchido' },
-      { id: 'pv', texto: 'Pedido de venda (PV) anexado com quantidade e prazo' },
-      { id: 'tipo-servico', texto: 'Tipo de serviço definido: gravação ou adesivagem' },
-      { id: 'logo', texto: 'Logo do cliente anexada e marcada como com vetor ou sem vetor' },
-      {
-        id: 'vetorizar',
-        texto: 'Logo vetorizada (produção faz; logo difícil vai para Lopez)',
-        aplicaSe: (p) => !p.logoComVetor,
-      },
+      { id: 'pv', texto: 'PV e logo conferidos' },
+      { id: 'vetorizar', texto: 'Logo vetorizada', aplicaSe: (p) => !p.logoComVetor },
     ],
   },
-  {
-    numero: 2,
-    nome: 'Pegar o material',
-    quemFaz: 'Produção',
-    regra: 'todos',
-    itens: [
-      { id: 'pv-fisico', texto: 'PV físico recebido do estoque' },
-      { id: 'material-retirado', texto: 'Material retirado na loja e levado para a produção' },
-    ],
-  },
+  { numero: 2, nome: 'Pegar o material', quemFaz: 'Produção', regra: 'todos', itens: [{ id: 'material', texto: 'Material na produção' }] },
   {
     numero: 3,
     nome: 'Conferir e contar',
     quemFaz: 'Produção',
     regra: 'todos',
-    itens: [
-      { id: 'quantidade', texto: 'Quantidade confere com o PV' },
-      { id: 'sem-defeito', texto: 'Nenhuma peça amassada, estragada ou com outro defeito' },
-      { id: 'pecas-iguais', texto: 'Todas as peças iguais entre si (cor, modelo, acabamento)' },
-      { id: 'defeitos-devolvidos', texto: 'Peças com defeito separadas e devolvidas ao estoque (se houver)' },
-    ],
+    itens: [{ id: 'conferido', texto: 'Quantidade certa, sem defeito' }],
   },
-  {
-    numero: 4,
-    nome: 'Montar o gabarito',
-    quemFaz: 'Operador da máquina',
-    regra: 'todos',
-    itens: [
-      { id: 'buscar-gabarito', texto: 'Procurar o gabarito na biblioteca (material + máquina)' },
-      { id: 'gabarito-pronto', texto: 'Gabarito pronto (se não existia: montado na hora e cadastrado com foto)' },
-    ],
-  },
-  {
-    numero: 5,
-    nome: 'Tirar parâmetro',
-    quemFaz: 'Operador da máquina',
-    regra: 'todos',
-    itens: [
-      { id: 'buscar-parametros', texto: 'Buscar parâmetros salvos para esse material e máquina' },
-      { id: 'ajustar', texto: 'Ajustar foco, velocidade, potência, crosshatch, limpeza e contorno' },
-      { id: 'salvar-parametros', texto: 'Salvar os parâmetros usados na biblioteca' },
-    ],
-  },
+  { numero: 4, nome: 'Gabarito', quemFaz: 'Operador', regra: 'todos', itens: [{ id: 'gabarito', texto: 'Gabarito pronto' }] },
+  { numero: 5, nome: 'Parâmetro', quemFaz: 'Operador', regra: 'todos', itens: [{ id: 'parametro', texto: 'Parâmetro ajustado e salvo' }] },
   {
     numero: 6,
     nome: 'Prova piloto',
-    quemFaz: 'Operador (sempre 1 peça)',
+    quemFaz: 'Operador',
     regra: 'todos',
-    itens: [
-      { id: 'produzir-1', texto: 'Produzir 1 peça' },
-      { id: 'validar-proprietario', texto: 'Validar com um dos proprietários' },
-      { id: 'foto-vendedor', texto: 'Tirar foto e enviar ao vendedor, que repassa ao cliente' },
-    ],
+    itens: [{ id: 'prova', texto: '1 peça aprovada pelo dono e foto ao vendedor' }],
   },
   {
     numero: 7,
     nome: 'Aprovação',
-    quemFaz: 'Vendedor (com o cliente) ou proprietário',
+    quemFaz: 'Vendedor ou dono',
     regra: 'qualquer',
     itens: [
       { id: 'cliente-aprovou', texto: 'Cliente aprovou' },
-      {
-        id: 'igual-mockup',
-        texto: 'Peça ficou igual ao mockup enviado ao cliente e o proprietário liberou seguir sem esperar resposta',
-      },
+      { id: 'igual-mockup', texto: 'Igual ao mockup, dono liberou' },
     ],
   },
-  {
-    numero: 8,
-    nome: 'Produção',
-    quemFaz: 'Operador',
-    regra: 'todos',
-    itens: [
-      { id: 'produzir-total', texto: 'Produzir a quantidade total do PV' },
-      { id: 'entregar-qualidade', texto: 'Entregar para qualidade e logística' },
-    ],
-  },
+  { numero: 8, nome: 'Produção', quemFaz: 'Operador', regra: 'todos', itens: [{ id: 'produzido', texto: 'Tudo produzido e entregue à qualidade' }] },
 ];
 
 export function etapaPorNumero(numero: number): Etapa {

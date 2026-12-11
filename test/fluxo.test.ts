@@ -48,8 +48,8 @@ describe('as 8 etapas', () => {
       'Receber o card',
       'Pegar o material',
       'Conferir e contar',
-      'Montar o gabarito',
-      'Tirar parâmetro',
+      'Gabarito',
+      'Parâmetro',
       'Prova piloto',
       'Aprovação',
       'Produção',
@@ -66,8 +66,8 @@ describe('as 8 etapas', () => {
 
 describe('checklist e avanço', () => {
   it('não avança com itens pendentes e diz quais faltam', () => {
-    const p = marcarItem(pedido(), 1, 'cliente', true);
-    expect(podeAvancar(p)).toBe(false);
+    const p = pedido({ logoComVetor: false });
+    expect(podeAvancar(marcarItem(p, 1, 'pv', true))).toBe(false);
     expect(() => avancar(p)).toThrow(ErroFluxo);
     expect(() => avancar(p)).toThrow(/Faltam itens da etapa 1/);
   });
@@ -89,7 +89,7 @@ describe('checklist e avanço', () => {
     expect(itensDaEtapa(pedido({ logoComVetor: true }), 1).map((i) => i.id)).not.toContain('vetorizar');
     const semVetor = pedido({ logoComVetor: false });
     expect(itensDaEtapa(semVetor, 1).map((i) => i.id)).toContain('vetorizar');
-    const quase = ['cliente', 'pv', 'tipo-servico', 'logo'].reduce((acc, id) => marcarItem(acc, 1, id, true), semVetor);
+    const quase = marcarItem(semVetor, 1, 'pv', true);
     expect(podeAvancar(quase)).toBe(false);
     expect(podeAvancar(marcarItem(quase, 1, 'vetorizar', true))).toBe(true);
   });
@@ -99,7 +99,7 @@ describe('checklist e avanço', () => {
   });
 
   it('só deixa marcar itens da etapa atual', () => {
-    expect(() => marcarItem(pedido(), 2, 'pv-fisico', true)).toThrow(/etapa atual/);
+    expect(() => marcarItem(pedido(), 2, 'material', true)).toThrow(/etapa atual/);
   });
 
   it('etapa 7 (aprovação) avança com qualquer uma das opções', () => {
@@ -120,7 +120,7 @@ describe('checklist e avanço', () => {
     expect(p.etapaAtual).toBe(8);
     expect(p.etapasConcluidas.map((e) => e.etapa)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(() => avancar(p)).toThrow(/concluído/);
-    expect(() => marcarItem(p, 8, 'produzir-total', false)).toThrow(/concluído/);
+    expect(() => marcarItem(p, 8, 'produzido', false)).toThrow(/concluído/);
   });
 });
 

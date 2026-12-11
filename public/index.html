@@ -63,11 +63,10 @@
       <fieldset>
         <legend>Logo do cliente</legend>
         <label class="opcao"><input type="radio" name="logoComVetor" value="sim" required><span>Com vetor</span></label>
-        <label class="opcao"><input type="radio" name="logoComVetor" value="nao"><span>Sem vetor · vetorizar</span></label>
+        <label class="opcao"><input type="radio" name="logoComVetor" value="nao"><span>Sem vetor</span></label>
       </fieldset>
-      <label>Máquina <select name="maquina"><option value="">Operador escolhe depois</option></select></label>
-      <label>O que será feito <textarea name="descricao" rows="2"></textarea></label>
-      <label class="opcao urgente"><input type="checkbox" name="prioridadeExtrema"><span>⚡ Prioridade extrema (pedido-surpresa)</span></label>
+      <label>O que é <input name="descricao" placeholder="Ex.: 300 canetas"></label>
+      <label class="opcao urgente"><input type="checkbox" name="prioridadeExtrema"><span>⚡ Prioridade extrema</span></label>
       <p class="erro" id="erro-novo" role="alert"></p>
       <div class="acoes">
         <button type="button" class="btn-sec" id="cancelar-novo">Cancelar</button>

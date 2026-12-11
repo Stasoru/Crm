@@ -27,9 +27,9 @@ export const ETAPA_DA_TRAVA: Record<TipoTrava, Etapa> = {
 };
 
 export const NOME_DA_TRAVA: Record<TipoTrava, string> = {
-  logo_dificil: 'Logo difícil de vetorizar',
-  defeito_sem_reposicao: 'Peça com defeito sem reposição',
-  cliente_sem_resposta: 'Cliente não responde a aprovação',
+  logo_dificil: 'Logo difícil',
+  defeito_sem_reposicao: 'Defeito sem reposição',
+  cliente_sem_resposta: 'Cliente sem resposta',
 };
 
 export function ehProprietario(pessoa: string): pessoa is Proprietario {
